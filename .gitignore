@@ -1,0 +1,24 @@
+# Build output, packages and per-install settings
+/dist/
+/releases/
+*.exe
+*.pdb
+*.zip
+addons-map.json
+.ForeverAddonUpdater/
+.env
+.env.*
+
+# Local archives, workspace tools and attachments
+/.local-archive/
+/.unsloth_attachments/
+/Packages/
+/.csc-tmp/
+/AGENTS.md
+/pics/
+/old/
+/.vs/
+*.user
+*.log
+Thumbs.db
+Desktop.ini

@@ -1,0 +1,169 @@
+{
+    "generated":  "2026-12-13T05:53:03Z",
+    "source":  "api.curse.tools v1 (keyless community proxy, gameVersion \"1.60.1\", mediafilez Range-GET verified)",
+    "addons":  [
+        {
+            "projectId":  1115649,
+            "slug":  "atlas-fork",
+            "fileId":  9981837,
+            "fileName":  "Atlas-v3.16.3.zip",
+            "version":  "3.16.3",
+            "fileDate":  "2026-12-03",
+            "downloadUrl":  "https://mediafilez.forgecdn.net/files/9981/837/Atlas-v3.16.3.zip",
+            "sha1":  "b305c254a95b0d09949611d34c5400cf12bba72b"
+        },
+        {
+            "projectId":  4918,
+            "slug":  "atlas-quest-fan-update",
+            "fileId":  9981886,
+            "fileName":  "AtlasQuest-v5.9.0.zip",
+            "version":  "5.9.0",
+            "fileDate":  "2026-12-03",
+            "downloadUrl":  "https://mediafilez.forgecdn.net/files/9981/886/AtlasQuest-v5.9.0.zip",
+            "sha1":  "ac25b01320ea7977f88c56b7b823bcae74319ba9"
+        },
+        {
+            "projectId":  1422985,
+            "slug":  "atlasloot-forever",
+            "fileId":  10207465,
+            "fileName":  "AtlasLoot-Classic-Forever-1.6.6-111226-16001.zip",
+            "version":  "1.6.6",
+            "fileDate":  "2026-12-11",
+            "downloadUrl":  "https://mediafilez.forgecdn.net/files/10207/465/AtlasLoot-Classic-Forever-1.6.6-111226-16001.zip",
+            "sha1":  "44a57490eee11452a89022906ffc24c00d2149d9"
+        },
+        {
+            "projectId":  6124,
+            "slug":  "auctionator",
+            "fileId":  10115300,
+            "fileName":  "Auctionator-359.zip",
+            "version":  "359",
+            "fileDate":  "2026-12-07",
+            "downloadUrl":  "https://mediafilez.forgecdn.net/files/10115/300/Auctionator-359.zip",
+            "sha1":  "fe783a79803f8d9b995b7cfc59f1db09aaff73f1"
+        },
+        {
+            "projectId":  1592,
+            "slug":  "bagnon",
+            "fileId":  10194600,
+            "fileName":  "Bagnon-12.1.17.zip",
+            "version":  "12.1.17",
+            "fileDate":  "2026-12-10",
+            "downloadUrl":  "https://mediafilez.forgecdn.net/files/10194/600/Bagnon-12.1.17.zip",
+            "sha1":  "b17931bfd040569b35ac43c1143764ae8d4e8f46"
+        },
+        {
+            "projectId":  709520,
+            "slug":  "better-fishing",
+            "fileId":  9278893,
+            "fileName":  "BetterFishing-66.zip",
+            "version":  "66",
+            "fileDate":  "2026-10-21",
+            "downloadUrl":  "https://mediafilez.forgecdn.net/files/9278/893/BetterFishing-66.zip",
+            "sha1":  "89d8c36bfb80a93a114a24d290653d095804ec2e"
+        },
+        {
+            "projectId":  940950,
+            "slug":  "betterblizzframes",
+            "fileId":  10064331,
+            "fileName":  "BetterBlizzFrames-v2.2.5.zip",
+            "version":  "2.2.5",
+            "fileDate":  "2026-12-05",
+            "downloadUrl":  "https://mediafilez.forgecdn.net/files/10064/331/BetterBlizzFrames-v2.2.5.zip",
+            "sha1":  "341feea30116d580b5987a7cef3c8c57b4392c7d"
+        },
+        {
+            "projectId":  2382,
+            "slug":  "bigwigs",
+            "fileId":  10203096,
+            "fileName":  "BigWigs-v430-5-g063c5e8.zip",
+            "version":  "v430-5-g063c5e8",
+            "fileDate":  "2026-12-10",
+            "downloadUrl":  "https://mediafilez.forgecdn.net/files/10203/96/BigWigs-v430-5-g063c5e8.zip",
+            "sha1":  "abeb976e7350352dc67b5e0fc2d4f71659d93f41"
+        },
+        {
+            "projectId":  61284,
+            "slug":  "details",
+            "fileId":  10189567,
+            "fileName":  "Details-Details.20261210.15472.172-1-gfd6b62d.zip",
+            "version":  "20261210.15472.172",
+            "fileDate":  "2026-12-10",
+            "downloadUrl":  "https://mediafilez.forgecdn.net/files/10189/567/Details-Details.20261210.15472.172-1-gfd6b62d.zip",
+            "sha1":  "b0d72be0c0af356660edf5a999d986f80856fa22"
+        },
+        {
+            "projectId":  1704637,
+            "slug":  "disenchantry",
+            "fileId":  10238611,
+            "fileName":  "Disenchantry-1.3.8.zip",
+            "version":  "1.3.8",
+            "fileDate":  "2026-12-12",
+            "downloadUrl":  "https://mediafilez.forgecdn.net/files/10238/611/Disenchantry-1.3.8.zip",
+            "sha1":  "c9c948090f1707573a9da4f5759ac43dbbb5108c"
+        },
+        {
+            "projectId":  1704969,
+            "slug":  "foreverthreat-threat-meter-for-wow-forever",
+            "fileId":  10189267,
+            "fileName":  "ForeverThreat-1.18.1.zip",
+            "version":  "1.18.1",
+            "fileDate":  "2026-12-10",
+            "downloadUrl":  "https://mediafilez.forgecdn.net/files/10189/267/ForeverThreat-1.18.1.zip",
+            "sha1":  "84d0f1d61326009b3c104f0d7e413d7c834f59a3"
+        },
+        {
+            "projectId":  1707849,
+            "slug":  "lfg-forever",
+            "fileId":  10184256,
+            "fileName":  "LFGForever.zip",
+            "version":  "3.7.0",
+            "fileDate":  "2026-12-10",
+            "downloadUrl":  "https://mediafilez.forgecdn.net/files/10184/256/LFGForever.zip",
+            "sha1":  "359b6c9b2a85d72bb6e9c313ff779c6ceac3e0f5"
+        },
+        {
+            "projectId":  1714201,
+            "slug":  "oneforall-forever",
+            "fileId":  10202644,
+            "fileName":  "OneForAll-6.14.0.zip",
+            "version":  "6.14.0",
+            "fileDate":  "2026-12-10",
+            "downloadUrl":  "https://mediafilez.forgecdn.net/files/10202/644/OneForAll-6.14.0.zip",
+            "sha1":  "5ee737ad3e0ede9ee99e1d1e51ce439681f553bc"
+        },
+        {
+            "projectId":  1735937,
+            "slug":  "openmap",
+            "fileId":  10219495,
+            "fileName":  "OpenMap-v0.8.18-forever.zip",
+            "version":  "0.8.18",
+            "fileDate":  "2026-12-11",
+            "downloadUrl":  "https://mediafilez.forgecdn.net/files/10219/495/OpenMap-v0.8.18-forever.zip",
+            "sha1":  "0127eba0d10a5149ae4a13dd540ad7d99934756c"
+        },
+        {
+            "projectId":  1700780,
+            "folder":  "ForeverMouseTooltip",
+            "name":  "Forever Mouse Tooltip",
+            "author":  "Ninjaskurk",
+            "slug":  "forever-mouse-tooltip",
+            "fileId":  9041957,
+            "fileName":  "ForeverMouseTooltip-0.2.0.zip",
+            "version":  "0.2.0",
+            "fileDate":  "2026-10-02",
+            "downloadUrl":  "https://mediafilez.forgecdn.net/files/9041/957/ForeverMouseTooltip-0.2.0.zip",
+            "sha1":  "0e7e33b220ff695f917d682b1de86a478ecb4094"
+        },
+        {
+            "projectId":  7473,
+            "slug":  "prat-3-0",
+            "fileId":  9984519,
+            "fileName":  "Prat-3.0-3.9.119-2-g4004097.zip",
+            "version":  "3.9.119",
+            "fileDate":  "2026-12-03",
+            "downloadUrl":  "https://mediafilez.forgecdn.net/files/9984/519/Prat-3.0-3.9.119-2-g4004097.zip",
+            "sha1":  "98346d5080d9d6322b23717f2e44191b9f931960"
+        }
+    ]
+}
