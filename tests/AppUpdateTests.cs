@@ -71,16 +71,20 @@ namespace ForeverUpdater
                 new { tag_name = "v41.9.0", draft = false, prerelease = false }
             });
             Require(AppRelease.Select(feed, expected.Version, false) == null, "No reinstall or downgrade");
-            Require(AppRelease.Select(feed, expected.Version, true).Preview, "Beta includes pre-releases and excludes drafts");
-            Require(AppRelease.Select(feed.Replace("github.com/", "other.invalid/"), new Version("1.0.0"), false).Digest == null &&
-                AppRelease.Select(feed.Replace("sha256:", "sha1:"), new Version("1.0.0"), false).Digest == null,
-                "Foreign URLs and missing SHA-256 disable installation");
+            var empty = AppRelease.Select(feed, expected.Version, true);
+            Require(empty.Preview && empty.Digest == null && empty.InstallIssue.Contains("No files"),
+                "Beta includes pre-releases, excludes drafts and explains an empty release");
+            var wrongUrl = AppRelease.Select(feed.Replace("github.com/", "other.invalid/"), new Version("1.0.0"), false);
+            var wrongDigest = AppRelease.Select(feed.Replace("sha256:", "sha1:"), new Version("1.0.0"), false);
+            Require(wrongUrl.Digest == null && wrongUrl.InstallIssue.Contains(expected.FileName) &&
+                wrongDigest.Digest == null && wrongDigest.InstallIssue.Contains("SHA-256"),
+                "Missing Windows asset and invalid checksum have distinct explanations");
             var server = new AppServer { Feed = feed, Download = expected.Download, Package = bytes };
             var token = CancellationToken.None;
             using (var client = new HttpClient(server))
             {
                 var selected = await AppRelease.Check(client, false, token);
-                Require(selected.Version == expected.Version && selected.Notes == "New version" &&
+                Require(selected.Version == expected.Version && selected.Notes == "New version" && selected.InstallIssue == null &&
                     (await selected.Fetch(client, token)).SequenceEqual(bytes), "Stable release and GitHub asset download");
                 server.Redirect = "https://example.invalid/file";
                 Throws<InvalidDataException>(() => selected.Fetch(client, token).GetAwaiter().GetResult());

@@ -180,27 +180,12 @@ namespace ForeverUpdater
 
     static class Inventory
     {
-        internal static string Detect()
-        {
-            var roots = new List<string>
-            {
-                Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
-                Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles)
-            };
-            foreach (var drive in DriveInfo.GetDrives().Where(drive => drive.DriveType == DriveType.Fixed))
-            {
-                roots.Add(drive.RootDirectory.FullName);
-                roots.Add(Path.Combine(drive.RootDirectory.FullName, "Games"));
-            }
-            return roots.Where(root => !String.IsNullOrEmpty(root))
-                .Select(root => Path.Combine(root, "World of Warcraft", "_forever_", "Interface", "AddOns"))
-                .FirstOrDefault(Directory.Exists);
-        }
-
         internal static string Resolve(string path)
         {
             path = Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-            if (String.Equals(Path.GetFileName(path), "World of Warcraft", StringComparison.OrdinalIgnoreCase))
+            if (!String.Equals(Path.GetFileName(path), "AddOns", StringComparison.OrdinalIgnoreCase) &&
+                !String.Equals(Path.GetFileName(path), "_forever_", StringComparison.OrdinalIgnoreCase) &&
+                Directory.Exists(Path.Combine(path, "_forever_")))
                 path = Path.Combine(path, "_forever_");
             if (String.Equals(Path.GetFileName(path), "_forever_", StringComparison.OrdinalIgnoreCase))
                 path = Path.Combine(path, "Interface", "AddOns");

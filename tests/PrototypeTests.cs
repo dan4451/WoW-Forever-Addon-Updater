@@ -41,6 +41,7 @@ namespace ForeverUpdater
             {
                 TestApplicationUpdate(fixture, args[0]).GetAwaiter().GetResult();
                 TestInstall(addons, fixture);
+                TestInstallationPaths(fixture);
                 TestLongStagingPath(fixture);
                 TestGameProcess(addons, fixture);
                 TestProviders(addons, fixture).GetAwaiter().GetResult();
@@ -57,7 +58,7 @@ namespace ForeverUpdater
                 TestDownloadedZips(fixture);
                 TestNewInstall(fixture);
                 TestWindow(addons, fixture);
-                var live = Inventory.Detect();
+                var live = Installations.Detect().FirstOrDefault();
                 if (live != null)
                 {
                     var packages = Inventory.Scan(live);
@@ -448,6 +449,40 @@ namespace ForeverUpdater
                 "A local update retains the original ZIP's companion ownership");
         }
 
+        static void TestInstallationPaths(string fixture)
+        {
+            var root = Directory.CreateDirectory(Path.Combine(fixture, "installations")).FullName;
+            var custom = Path.Combine(root, "Custom WoW");
+            var forever = Path.Combine(custom, "_forever_");
+            var first = Directory.CreateDirectory(Path.Combine(forever, "Interface", "AddOns")).FullName;
+            var second = Directory.CreateDirectory(Path.Combine(root, "Blizzard", "World of Warcraft", "_forever_",
+                "Interface", "AddOns")).FullName;
+            var retail = Directory.CreateDirectory(Path.Combine(custom, "_retail_")).FullName;
+            var retailAddons = Directory.CreateDirectory(Path.Combine(retail, "Interface", "AddOns")).FullName;
+            var candidates = Installations.Find(new[] { "", "invalid", "X:\0bad", custom, retail, forever + "\\",
+                Path.Combine(root, "missing"), Path.Combine(root, "Blizzard", "World of Warcraft") },
+                new[] { root, root });
+            Require(candidates.SequenceEqual(new[] { first, second }), "Registry and common paths combine without duplicates");
+            Require(Installations.Find(new string[0], new[] { root }).Single() == second,
+                "Common drive paths include Blizzard installations");
+            Require(Installations.Find(new[] { retail }, new string[0]).Single() == first &&
+                Installations.ValidFolder(retailAddons) == null, "A sibling client locates only the Forever folder");
+            var preference = Path.Combine(root, "settings", "addons-folder.txt");
+            Require(Installations.Read(preference) == null && Installations.Save(preference, custom) &&
+                Installations.Read(preference) == first, "A custom game folder persists as its AddOns path");
+            Require(!Installations.Save(preference, retailAddons) && Installations.Read(preference) == first,
+                "An invalid selection preserves the last good choice");
+            Require(Installations.Save(preference, second) && Installations.Read(preference) == second,
+                "A later selection replaces the saved choice");
+            File.WriteAllText(preference, Path.Combine(root, "removed"));
+            Require(Installations.ValidFolder(Installations.Read(preference)) == null,
+                "Missing saved paths return to discovery");
+            File.WriteAllText(preference, "bad\0path");
+            Require(Installations.ValidFolder(Installations.Read(preference)) == null,
+                "A corrupt preference cannot prevent launch");
+            Console.WriteLine("Saved folder validation, Blizzard paths and multiple installations passed.");
+        }
+
         static void TestWindow(string addons, string fixture)
         {
             var downloads = Directory.CreateDirectory(Path.Combine(fixture, "window-downloads")).FullName;
@@ -469,7 +504,9 @@ namespace ForeverUpdater
                 Require(dialog.Selected != null && dialog.Selected.ProjectId == 42123,
                     "A user can select a project ID when search is offline");
             }
-            using (var window = new MainWindow(addons, downloads))
+            var preference = Path.Combine(fixture, "window-preference.txt");
+            Require(Installations.Save(preference, addons), "Prepare an isolated saved folder");
+            using (var window = new MainWindow(null, downloads, folderPreference: preference))
             {
                 window.ShowInTaskbar = false;
                 window.StartPosition = FormStartPosition.Manual;
@@ -531,7 +568,7 @@ namespace ForeverUpdater
             var empty = Directory.CreateDirectory(Path.Combine(fixture, "empty-window", "_forever_", "Interface", "AddOns")).FullName;
             var first = Zip(downloads, "starter.zip", "Starter/Starter.toc", Header("1.0", "16001"));
             var second = Zip(downloads, "second.zip", "Second/Second.toc", Header("1.0", "16001"));
-            using (var window = new MainWindow(empty, downloads))
+            using (var window = new MainWindow(empty, downloads, folderPreference: preference))
             {
                 window.ShowInTaskbar = false;
                 window.StartPosition = FormStartPosition.Manual;
@@ -569,6 +606,7 @@ namespace ForeverUpdater
                 }
                 Require(setup.Status == TaskStatus.RanToCompletion && grid.Rows.Count == 3,
                     "The file-picker handler installs multiple new ZIPs and refreshes the grid");
+                Require(Installations.Read(preference) == addons, "An explicit launch folder leaves the saved choice intact");
                 window.Close();
             }
         }

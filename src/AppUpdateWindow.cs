@@ -91,6 +91,11 @@ namespace ForeverUpdater
                 finally { startupCheck = null; }
                 if (stop.IsCancellationRequested || closing || IsDisposed || available == null) return;
             }
+            if (available.Digest == null)
+            {
+                appCheck.Text = "Check v" + available.Version + " availability";
+                return;
+            }
             appCheck.Text = "Update to v" + available.Version;
             if (operation == null && Enabled && Visible)
                 await Run("App update available", token => OfferApplication(available, token));
@@ -105,8 +110,8 @@ namespace ForeverUpdater
                 status.Text = "No newer app release found for " + channel.SelectedItem + " (installed v" + Program.Version + ").";
                 return;
             }
-            appCheck.Text = "Update to v" + release.Version;
-            status.Text = "App version " + release.Version + " is available.";
+            if (release.Digest != null) appCheck.Text = "Update to v" + release.Version;
+            status.Text = release.InstallIssue ?? ("App version " + release.Version + " is available.");
             if (!ConfirmApplication(release)) return;
             try
             {
@@ -144,7 +149,7 @@ namespace ForeverUpdater
                     AccessibleName = "Release notes", Text = String.IsNullOrWhiteSpace(release.Notes) ?
                         "No release notes provided." : release.Notes.Replace("\r\n", "\n").Replace("\n", "\r\n") };
                 var help = new Label { Left = 18, Top = 252, Width = 515, Height = 48, ForeColor = Muted,
-                    Text = release.Digest == null ? "The expected Windows ZIP or its checksum is missing. Automatic installation is disabled." :
+                    Text = release.InstallIssue ??
                         "The updater will verify the ZIP, replace the app and its catalog, then restart. Your addons will stay in place." };
                 var page = ActionButton("View on GitHub", () =>
                 {

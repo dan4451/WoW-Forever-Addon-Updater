@@ -21,13 +21,11 @@ namespace ForeverUpdater
         internal const string Feed = "https://api.github.com/repos/" + Repository + "/releases";
         internal const int MaxBytes = 16 * 1024 * 1024;
         internal Version Version;
-        internal string Notes, Digest;
+        internal string Notes, Digest, InstallIssue;
         internal bool Preview;
         internal string Page { get { return Releases + "/tag/v" + Version; } }
-        internal string Download
-        {
-            get { return Releases + "/download/v" + Version + "/ForeverAddonUpdater-v" + Version + "-windows.zip"; }
-        }
+        internal string FileName { get { return "ForeverAddonUpdater-v" + Version + "-windows.zip"; } }
+        internal string Download { get { return Releases + "/download/v" + Version + "/" + FileName; } }
 
         sealed class PublishedRelease
         {
@@ -58,10 +56,16 @@ namespace ForeverUpdater
                     item.tag_name != "v" + version || version <= installed || (best != null && version <= best.Version))
                     continue;
                 var release = new AppRelease { Version = version, Preview = item.prerelease.Value, Notes = item.body ?? "" };
-                var asset = (item.assets ?? new Asset[0]).FirstOrDefault(a => a != null &&
-                    String.Equals(a.browser_download_url, release.Download, StringComparison.OrdinalIgnoreCase) &&
-                    Regex.IsMatch(a.digest ?? "", @"\Asha256:[0-9a-fA-F]{64}\z"));
-                if (asset != null) release.Digest = asset.digest.Substring(7);
+                var assets = item.assets ?? new Asset[0];
+                var asset = assets.FirstOrDefault(a => a != null &&
+                    String.Equals(a.browser_download_url, release.Download, StringComparison.OrdinalIgnoreCase));
+                if (assets.Length == 0)
+                    release.InstallIssue = "No files are attached to this release yet. Check again after the Windows build finishes.";
+                else if (asset == null)
+                    release.InstallIssue = "The release is missing " + release.FileName + ". Check the release on GitHub.";
+                else if (!Regex.IsMatch(asset.digest ?? "", @"\Asha256:[0-9a-fA-F]{64}\z"))
+                    release.InstallIssue = "GitHub did not supply a valid SHA-256 checksum for the Windows ZIP. Check again later.";
+                else release.Digest = asset.digest.Substring(7);
                 best = release;
             }
             return best;
@@ -91,7 +95,7 @@ namespace ForeverUpdater
 
         internal async Task<byte[]> Fetch(HttpClient client, CancellationToken token)
         {
-            if (Digest == null) throw new InvalidDataException("No verified Windows ZIP is available.");
+            if (Digest == null) throw new InvalidDataException(InstallIssue ?? "No verified Windows ZIP is available.");
             var url = new Uri(Download);
             for (int attempt = 0; attempt < 4; attempt++)
             {

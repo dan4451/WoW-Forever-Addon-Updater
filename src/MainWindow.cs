@@ -8,7 +8,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
-[assembly: System.Reflection.AssemblyVersion("0.1.9.0")]
+[assembly: System.Reflection.AssemblyVersion("0.1.10.0")]
 
 namespace ForeverUpdater
 {
@@ -26,6 +26,7 @@ namespace ForeverUpdater
         readonly Button browse, check, update, updateAll, updateAllZips, installNew, open, import, rollback, key, findOn;
         readonly Dictionary<string, Release> releases = new Dictionary<string, Release>(StringComparer.OrdinalIgnoreCase);
         readonly string downloadsPath;
+        readonly string folderPreference;
         List<InstalledAddon> inventory = new List<InstalledAddon>();
         string addonsPath, curseKey = Environment.GetEnvironmentVariable("CURSEFORGE_API_KEY");
         CancellationTokenSource operation;
@@ -35,8 +36,9 @@ namespace ForeverUpdater
         readonly string catalogNote;
 
         internal MainWindow(string requestedPath, string downloadsPath = null, string catalogHint = null,
-            bool checkAppOnStartup = false)
+            bool checkAppOnStartup = false, string folderPreference = null)
         {
+            this.folderPreference = folderPreference ?? Installations.Preference;
             var restarted = AppInstaller.OnRestart(this, ref requestedPath, ref catalogHint);
             this.catalogHint = catalogHint;
             this.downloadsPath = downloadsPath;
@@ -138,13 +140,8 @@ namespace ForeverUpdater
             {
                 try
                 {
-                    var path = requestedPath ?? Inventory.Detect();
-                    if (path == null)
-                    {
-                        location.Text = "Choose your WoW Forever installation";
-                        status.Text = "The AddOns folder was not found.";
-                    }
-                    else await Scan(path);
+                    if (requestedPath != null) await Scan(requestedPath);
+                    else await FindInstallation();
                 }
                 catch (Exception error) { ShowError(error.Message); }
                 if (checkAppOnStartup && !restarted && !closing && !IsDisposed) await CheckApplication(true);
@@ -233,6 +230,50 @@ namespace ForeverUpdater
             }
         }
 
+        async Task FindInstallation()
+        {
+            var saved = Installations.Read(folderPreference);
+            var path = Installations.ValidFolder(saved);
+            if (path != null)
+            {
+                await Scan(path);
+                return;
+            }
+            var candidates = Installations.Detect();
+            if (candidates.Length == 1 && String.IsNullOrEmpty(saved))
+            {
+                await Scan(candidates[0]);
+                return;
+            }
+            location.Text = "Choose your WoW Forever installation";
+            status.Text = String.IsNullOrEmpty(saved) ? "Use Choose folder to select your WoW Forever installation." :
+                "Saved folder unavailable. Use Choose folder to select a new location.";
+            if (candidates.Length == 0) return;
+            using (var dialog = new Form
+            {
+                Text = "Choose a Forever installation", ClientSize = new Size(660, 165),
+                StartPosition = FormStartPosition.CenterParent, Font = Font, BackColor = Background,
+                ForeColor = Foreground, AutoScaleMode = AutoScaleMode.Dpi, ShowInTaskbar = false,
+                FormBorderStyle = FormBorderStyle.FixedDialog, MinimizeBox = false, MaximizeBox = false
+            })
+            {
+                var label = new Label { Left = 15, Top = 14, Width = 630, Height = 28, Text =
+                    String.IsNullOrEmpty(saved) ? "Several installations were found. Which folder should the updater remember?" :
+                    "Your saved folder is unavailable. Choose a replacement or cancel to keep the saved path." };
+                var choices = new ComboBox { Left = 15, Top = 48, Width = 630, DropDownStyle = ComboBoxStyle.DropDownList,
+                    AccessibleName = "Detected AddOns folders" };
+                choices.Items.AddRange(candidates);
+                choices.SelectedIndex = 0;
+                var use = ActionButton("Use this folder", () => dialog.DialogResult = DialogResult.OK, true);
+                var cancel = ActionButton("Cancel", () => dialog.DialogResult = DialogResult.Cancel);
+                use.Location = new Point(15, 100);
+                cancel.Location = new Point(180, 100);
+                dialog.Controls.AddRange(new Control[] { label, choices, use, cancel });
+                dialog.CancelButton = cancel;
+                if (dialog.ShowDialog(this) == DialogResult.OK) await Scan((string)choices.SelectedItem, true);
+            }
+        }
+
         async void ChooseFolder()
         {
             using (var dialog = new FolderBrowserDialog
@@ -242,11 +283,11 @@ namespace ForeverUpdater
             })
             {
                 if (dialog.ShowDialog(this) == DialogResult.OK)
-                    await Scan(dialog.SelectedPath);
+                    await Scan(dialog.SelectedPath, true);
             }
         }
 
-        Task Scan(string path)
+        Task Scan(string path, bool remember = false)
         {
             return Run("Scanning installed addons…", async token =>
             {
@@ -258,6 +299,8 @@ namespace ForeverUpdater
                 releases.Clear();
                 Populate(null);
                 status.Text = PackageCount() + "  •  Check for updates when you’re ready." + (catalogNote ?? "");
+                if (remember && !Installations.Save(folderPreference, resolved))
+                    status.Text = "Folder opened, but Windows could not save the choice for next time.";
             });
         }
 

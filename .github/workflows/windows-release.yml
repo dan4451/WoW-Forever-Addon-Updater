@@ -1,0 +1,66 @@
+name: Package Windows release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+concurrency: windows-release-${{ github.event.release.id }}
+
+jobs:
+  package:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    env:
+      RELEASE_TAG: ${{ github.event.release.tag_name }}
+      RELEASE_ID: ${{ github.event.release.id }}
+    steps:
+      - name: Check out the released commit
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Build and test the Windows ZIP
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          .\build.ps1 -Test -Package
+          $exe = (Resolve-Path -LiteralPath 'dist\ForeverAddonUpdater.exe').Path
+          $version = [Reflection.AssemblyName]::GetAssemblyName($exe).Version.ToString(3)
+          if ($env:RELEASE_TAG -cne "v$version") {
+              throw "Tag $env:RELEASE_TAG does not match the built app v$version."
+          }
+
+      - name: Attach the Windows ZIP and verify the uploaded checksum
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $name = "ForeverAddonUpdater-$env:RELEASE_TAG-windows.zip"
+          $zip = Join-Path 'releases' $name
+          $digest = 'sha256:' + (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          $endpoint = "repos/$env:GITHUB_REPOSITORY/releases/$env:RELEASE_ID"
+          $release = gh api $endpoint | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or $release.tag_name -cne $env:RELEASE_TAG) {
+              throw 'Could not verify the release tag.'
+          }
+          $existing = $release.assets | Where-Object { $_.name -eq $name }
+          if ($existing) {
+              if ($existing.name -cne $name -or $existing.state -ne 'uploaded' -or $existing.digest -notmatch '^sha256:[a-f0-9]{64}$') {
+                  throw 'An incomplete or incorrectly named asset already exists. Review it before retrying.'
+              }
+              Write-Output "$name is already attached. Keeping the existing asset."
+              exit 0
+          }
+          gh release upload $env:RELEASE_TAG $zip --repo $env:GITHUB_REPOSITORY
+          if ($LASTEXITCODE -ne 0) { throw 'Release upload failed.' }
+          $uploaded = gh api $endpoint | ConvertFrom-Json
+          $asset = $uploaded.assets | Where-Object { $_.name -ceq $name }
+          if ($LASTEXITCODE -ne 0 -or $asset.state -ne 'uploaded' -or $asset.digest -ne $digest) {
+              throw 'GitHub did not confirm the expected Windows ZIP and SHA-256 digest.'
+          }
+          Write-Output "Verified $name ($digest)."

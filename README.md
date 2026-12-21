@@ -11,6 +11,12 @@ A portable Windows app for checking, installing and rolling back World of Warcra
 
 For a first test, use a **copy** of your addons. Create a folder such as `C:\WoW-Test\_forever_\Interface\AddOns`, copy one addon and its companion folders there and select that copy with **Choose folder**. The updater keeps backups and tracking data under the selected installation's `Interface\.ForeverAddonUpdater`.
 
+## Finding your WoW installation
+
+The updater checks Blizzard's Windows registry entries and common game folders on fixed drives. It looks for an existing `_forever_\Interface\AddOns` directory. If it finds several installations, select the one you want to manage. **Choose folder** also accepts the game directory, its `_forever_` folder or the AddOns folder itself.
+
+The app remembers your selection in `%LOCALAPPDATA%\ForeverAddonUpdater\addons-folder.txt` after a successful scan. If the folder moves, the app checks again and asks before switching to another installation. Use `--folder` to open a different installation for one session without changing the saved path.
+
 ## Updating the app
 
 If you have v0.1.8 or earlier, download the Windows ZIP from [GitHub Releases](https://github.com/dan4451/WoW-Forever-Addon-Updater/releases) once. Close the old app and extract both files into a folder you can write to. Keep the original executable name.
@@ -51,7 +57,14 @@ New-Item -ItemType Directory -Path (Join-Path $testRoot "Interface\AddOns") -For
 
 The suite uses temporary addon fixtures and simulated provider responses. It also performs a read-only scan if it detects a local Forever installation.
 
-For each release, increment the version in `src/MainWindow.cs` and `src/app.manifest`, then run the test and package command above. Tag the matching commit with a unique numeric version such as `v0.1.9`. Attach the generated `ForeverAddonUpdater-v0.1.9-windows.zip` to the corresponding GitHub release. Use GitHub's pre-release checkbox for beta builds and a higher numeric version for the next stable build. The app checks the 100 most recent releases and requires the expected Windows asset and GitHub digest.
+## Publishing a release
+
+1. Increment the version in `src/MainWindow.cs` and `src/app.manifest`. Run the test and package command above. Commit and push the changes to the default branch.
+2. On GitHub, publish a release for that commit with a matching tag such as `v0.1.10`. Mark it as a pre-release to offer it only to **Beta** users. Use a higher version number for the next build.
+3. Check **Actions → Package Windows release**. The workflow builds and tests the tagged commit on Windows, uploads `ForeverAddonUpdater-v0.1.10-windows.zip` for that version and compares GitHub's SHA-256 digest with the build. Allow the run to finish before checking for updates. The ZIP may be absent for a few minutes.
+4. Confirm the Windows ZIP appears under **Assets**. If a build failed, inspect the workflow log before retrying. The workflow leaves existing assets in place. If Actions is disabled or the repository uses immutable releases, attach the locally tested ZIP to a draft before publishing.
+
+The app checks the 100 most recent releases. It requires a matching Windows ZIP and a valid GitHub digest. GitHub's automatic source archives cannot be installed as app updates.
 
 | File or folder | Purpose |
 | --- | --- |
@@ -59,6 +72,7 @@ For each release, increment the version in `src/MainWindow.cs` and `src/app.mani
 | `src/` | Addon discovery, providers, ZIP handling, installation and rollback |
 | `tests/` | Integration tests, desktop smoke tests and a temporary app update target |
 | `build.ps1` | Builds the executable, runs tests and packages releases |
+| `.github/workflows/windows-release.yml` | Automates Windows builds and uploads for published releases |
 | `catalog.json` | Bundled CurseForge fallback metadata |
 | `tools/Refresh-Catalog.ps1` | Regenerates the catalog for maintainers |
 
