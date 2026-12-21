@@ -14,12 +14,18 @@ using System.Windows.Forms;
 
 namespace ForeverUpdater
 {
-    static class PrototypeTests
+    static partial class PrototypeTests
     {
         [STAThread]
         public static int Main(string[] args)
         {
             Program.ConfigureFilePaths();
+            if (args.Length > 0 && args[0] == "--finish-app-update")
+            {
+                AppInstaller.Finish(args);
+                return 0;
+            }
+            if (args.Length > 0 && args[0] == "--test-self-update") return RunTestUpdate();
             // Live-feed retries must not stall the suite; production keeps the real pause.
             ReleaseClient.FeedRetryDelayMs = 0;
             if (args.SequenceEqual(new[] { "--wait-for-test" }))
@@ -33,6 +39,7 @@ namespace ForeverUpdater
             var addons = Directory.CreateDirectory(Path.Combine(fixture, "_forever_", "Interface", "AddOns")).FullName;
             try
             {
+                TestApplicationUpdate(fixture, args[0]).GetAwaiter().GetResult();
                 TestInstall(addons, fixture);
                 TestLongStagingPath(fixture);
                 TestGameProcess(addons, fixture);
@@ -480,6 +487,8 @@ namespace ForeverUpdater
                     .SelectMany(panel => panel.Controls.OfType<Label>()).Single(label => label.AccessibleName == "Updater version");
                 Require(version.Visible && version.Text == "v" + typeof(MainWindow).Assembly.GetName().Version.ToString(3) &&
                     version.Right <= version.Parent.ClientSize.Width, "The updater heading shows the executable version");
+                Require(version.Parent.Controls.OfType<Button>().Single(b => b.Text == "Check for app updates").Enabled &&
+                    version.Parent.Controls.OfType<ComboBox>().Single().Items.Count == 2, "App updates and channel selector are available");
                 var zipButton = window.Controls.OfType<TableLayoutPanel>().Single().Controls.OfType<FlowLayoutPanel>()
                     .SelectMany(panel => panel.Controls.OfType<Button>()).Single(button => button.Text == "Update all ZIPs");
                 Require(zipButton.Enabled, "The Downloads update button is available after scanning");

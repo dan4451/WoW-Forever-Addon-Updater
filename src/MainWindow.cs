@@ -8,11 +8,11 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
-[assembly: System.Reflection.AssemblyVersion("0.1.8.0")]
+[assembly: System.Reflection.AssemblyVersion("0.1.9.0")]
 
 namespace ForeverUpdater
 {
-    sealed class MainWindow : Form
+    sealed partial class MainWindow : Form
     {
         static readonly Color Background = Color.FromArgb(20, 25, 34);
         static readonly Color Surface = Color.FromArgb(30, 37, 50);
@@ -34,8 +34,11 @@ namespace ForeverUpdater
         readonly Catalog catalog;
         readonly string catalogNote;
 
-        internal MainWindow(string requestedPath, string downloadsPath = null, string catalogHint = null)
+        internal MainWindow(string requestedPath, string downloadsPath = null, string catalogHint = null,
+            bool checkAppOnStartup = false)
         {
+            var restarted = AppInstaller.OnRestart(this, ref requestedPath, ref catalogHint);
+            this.catalogHint = catalogHint;
             this.downloadsPath = downloadsPath;
             string catalogProblem;
             catalog = Catalog.Load(catalogHint, out catalogProblem);
@@ -62,7 +65,7 @@ namespace ForeverUpdater
 
             var heading = new FlowLayoutPanel
             {
-                Dock = DockStyle.Fill, AutoSize = true, WrapContents = false, Margin = Padding.Empty
+                Dock = DockStyle.Fill, AutoSize = true, WrapContents = true, Margin = Padding.Empty
             };
             var title = new Label
             {
@@ -76,6 +79,7 @@ namespace ForeverUpdater
                 Anchor = AnchorStyles.Bottom | AnchorStyles.Left,
                 ForeColor = Muted, Margin = new Padding(8, 0, 0, 12)
             });
+            AddAppControls(heading);
             layout.Controls.Add(heading, 0, 0);
 
             var folderRow = new TableLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, ColumnCount = 2, RowCount = 1 };
@@ -139,11 +143,11 @@ namespace ForeverUpdater
                     {
                         location.Text = "Choose your WoW Forever installation";
                         status.Text = "The AddOns folder was not found.";
-                        return;
                     }
-                    await Scan(path);
+                    else await Scan(path);
                 }
                 catch (Exception error) { ShowError(error.Message); }
+                if (checkAppOnStartup && !restarted && !closing && !IsDisposed) await CheckApplication(true);
             };
             RefreshActions();
         }
@@ -679,6 +683,7 @@ namespace ForeverUpdater
         void RefreshActions()
         {
             var idle = operation == null;
+            appCheck.Enabled = channel.Enabled = idle;
             var selection = Selected();
             grid.Enabled = idle;
             browse.Enabled = key.Enabled = idle;
@@ -728,6 +733,11 @@ namespace ForeverUpdater
         public static void Main(string[] args)
         {
             ConfigureFilePaths();
+            if (args.Length > 0 && args[0] == "--finish-app-update")
+            {
+                AppInstaller.Finish(args);
+                return;
+            }
             System.Net.ServicePointManager.SecurityProtocol = System.Net.SecurityProtocolType.Tls12;
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
@@ -737,7 +747,7 @@ namespace ForeverUpdater
                 if (args[i] == "--folder" && folder == null) folder = args[i + 1];
                 else if (args[i] == "--catalog" && catalog == null) catalog = args[i + 1];
             }
-            Application.Run(new MainWindow(folder, null, catalog));
+            Application.Run(new MainWindow(folder, null, catalog, true));
         }
 
         internal static void ConfigureFilePaths()

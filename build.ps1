@@ -41,14 +41,21 @@ if (Test-Path -LiteralPath $catalog) {
 
 if ($Test) {
     $testOutput = Join-Path ([System.IO.Path]::GetTempPath()) ('ForeverUpdaterTests-' + [guid]::NewGuid().ToString('N') + '.exe')
-    $testSource = Join-Path $PSScriptRoot 'tests\PrototypeTests.cs'
+    $testSource = Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'tests') -Filter '*Tests.cs' -File |
+        Select-Object -ExpandProperty FullName
+    $targetDirectory = New-Item -ItemType Directory -Path ($testOutput + '.fixture')
+    $target = Join-Path $targetDirectory.FullName 'ForeverAddonUpdater.exe'
     try {
+        & $compiler /nologo /warnaserror /codepage:65001 /target:winexe "/out:$target" (Join-Path $PSScriptRoot 'tests\UpdateTarget.cs')
+        if ($LASTEXITCODE -ne 0) { throw 'Test update target compilation failed.' }
         & $compiler /nologo /warnaserror /codepage:65001 /target:exe /main:ForeverUpdater.PrototypeTests "/win32manifest:$manifestPath" "/out:$testOutput" $references $sources $testSource
         if ($LASTEXITCODE -ne 0) { throw 'Test compilation failed.' }
-        & $testOutput
+        & $testOutput $target
         if ($LASTEXITCODE -ne 0) { throw 'Prototype tests failed.' }
     } finally {
         if (Test-Path -LiteralPath $testOutput) { Remove-Item -LiteralPath $testOutput }
+        if (Test-Path -LiteralPath $target) { Remove-Item -LiteralPath $target }
+        Remove-Item -LiteralPath $targetDirectory.FullName
     }
 }
 
