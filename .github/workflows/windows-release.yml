@@ -5,6 +5,7 @@ on:
     types: [published]
 
 permissions:
+  actions: read
   contents: write
 
 concurrency: windows-release-${{ github.event.release.id }}
@@ -12,10 +13,11 @@ concurrency: windows-release-${{ github.event.release.id }}
 jobs:
   package:
     runs-on: windows-2025
-    timeout-minutes: 15
+    timeout-minutes: 75
     env:
       RELEASE_TAG: ${{ github.event.release.tag_name }}
       RELEASE_ID: ${{ github.event.release.id }}
+      SIGNPATH_ENABLED: ${{ vars.SIGNPATH_ENABLED }}
     steps:
       - name: Check out the released commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
@@ -23,16 +25,54 @@ jobs:
           ref: ${{ github.sha }}
           persist-credentials: false
 
-      - name: Build and test the Windows ZIP
+      - name: Build and test the updater
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
-          .\build.ps1 -Test -Package
+          if ($env:SIGNPATH_ENABLED -and $env:SIGNPATH_ENABLED -cnotin @('true','false')) {
+              throw 'SIGNPATH_ENABLED must be true, false or unset.'
+          }
+          .\build.ps1 -Test
           $exe = (Resolve-Path -LiteralPath 'dist\ForeverAddonUpdater.exe').Path
           $version = [Reflection.AssemblyName]::GetAssemblyName($exe).Version.ToString(3)
           if ($env:RELEASE_TAG -cne "v$version") {
               throw "Tag $env:RELEASE_TAG does not match the built app v$version."
           }
+
+      - name: Upload only the updater for signing
+        if: env.SIGNPATH_ENABLED == 'true'
+        id: unsigned
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned-updater-${{ github.run_attempt }}
+          path: dist/ForeverAddonUpdater.exe
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Request SignPath approval and download the signed executable
+        if: env.SIGNPATH_ENABLED == 'true'
+        uses: SignPath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: signed
+
+      - name: Verify and package the Windows ZIP
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $sign = $env:SIGNPATH_ENABLED -ceq 'true'
+          $exe = if ($sign) { 'signed\ForeverAddonUpdater.exe' } else { 'dist\ForeverAddonUpdater.exe' }
+          $version = [Reflection.AssemblyName]::GetAssemblyName((Resolve-Path -LiteralPath $exe).Path).Version.ToString(3)
+          if ($env:RELEASE_TAG -cne "v$version") {
+              throw 'The executable returned for packaging does not match the release tag.'
+          }
+          .\tools\Package-Windows.ps1 -Application $exe -Catalog 'dist\catalog.json' -OutputDirectory 'releases' -RequireSignature:$sign
 
       - name: Attach the Windows ZIP and verify the uploaded checksum
         shell: powershell
@@ -50,6 +90,9 @@ jobs:
           }
           $existing = $release.assets | Where-Object { $_.name -eq $name }
           if ($existing) {
+              if ($env:SIGNPATH_ENABLED -eq 'true' -and $existing.digest -ne $digest) {
+                  throw 'A different ZIP is already published. Review it before releasing the signed update.'
+              }
               if ($existing.name -cne $name -or $existing.state -ne 'uploaded' -or $existing.digest -notmatch '^sha256:[a-f0-9]{64}$') {
                   throw 'An incomplete or incorrectly named asset already exists. Review it before retrying.'
               }

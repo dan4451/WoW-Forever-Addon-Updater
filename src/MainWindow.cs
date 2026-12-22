@@ -8,7 +8,12 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
-[assembly: System.Reflection.AssemblyVersion("0.1.10.0")]
+[assembly: System.Reflection.AssemblyVersion("0.1.11.0")]
+[assembly: System.Reflection.AssemblyTitle("WoW Forever Addon Updater")]
+[assembly: System.Reflection.AssemblyDescription("World of Warcraft Forever addon manager")]
+[assembly: System.Reflection.AssemblyProduct("WoW Forever Addon Updater")]
+[assembly: System.Reflection.AssemblyCompany("dan4451")]
+[assembly: System.Reflection.AssemblyCopyright("© 2026 dan4451")]
 
 namespace ForeverUpdater
 {
@@ -48,6 +53,7 @@ namespace ForeverUpdater
                 ? "  •  CurseForge catalog: " + catalog.Count + " tracked releases."
                 : catalogProblem != null ? "  •  Catalog not loaded: " + catalogProblem : null;
             Text = "WoW Forever Addon Updater";
+            Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             Font = new Font("Segoe UI", 10F);
             BackColor = Background;
             ForeColor = Foreground;
@@ -74,6 +80,14 @@ namespace ForeverUpdater
                 Text = "WoW Forever Addon Updater", AutoSize = true, ForeColor = Foreground,
                 Font = new Font("Segoe UI Semibold", 22F), Margin = new Padding(0, 0, 0, 6)
             };
+            var emblem = new PictureBox
+            {
+                AccessibleName = "WoW Forever Addon Updater", Size = new Size(36, 36),
+                SizeMode = PictureBoxSizeMode.Zoom, Margin = new Padding(0, 5, 6, 5),
+                Image = Icon.ToBitmap()
+            };
+            emblem.Disposed += delegate { emblem.Image.Dispose(); };
+            heading.Controls.Add(emblem);
             heading.Controls.Add(title);
             heading.Controls.Add(new Label
             {

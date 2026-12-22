@@ -524,6 +524,14 @@ namespace ForeverUpdater
                     .SelectMany(panel => panel.Controls.OfType<Label>()).Single(label => label.AccessibleName == "Updater version");
                 Require(version.Visible && version.Text == "v" + typeof(MainWindow).Assembly.GetName().Version.ToString(3) &&
                     version.Right <= version.Parent.ClientSize.Width, "The updater heading shows the executable version");
+                var metadata = FileVersionInfo.GetVersionInfo(typeof(MainWindow).Assembly.Location);
+                Require(metadata.CompanyName == "dan4451" && metadata.ProductName == "WoW Forever Addon Updater" &&
+                    metadata.ProductVersion == typeof(MainWindow).Assembly.GetName().Version.ToString() &&
+                    metadata.LegalCopyright.Contains("dan4451"), "Windows metadata identifies the project and maintainer");
+                Require(window.Icon != null && version.Parent.Controls.OfType<PictureBox>().Single().Image != null,
+                    "The updater icon is present in the window and heading");
+                using (var license = new StreamReader(typeof(MainWindow).Assembly.GetManifestResourceStream("LICENSE")))
+                    Require(license.ReadToEnd().Contains("Copyright (c) 2026 dan4451"), "The MIT notice ships in the app");
                 Require(version.Parent.Controls.OfType<Button>().Single(b => b.Text == "Check for app updates").Enabled &&
                     version.Parent.Controls.OfType<ComboBox>().Single().Items.Count == 2, "App updates and channel selector are available");
                 var zipButton = window.Controls.OfType<TableLayoutPanel>().Single().Controls.OfType<FlowLayoutPanel>()

@@ -23,8 +23,11 @@ $outputDirectory = Join-Path $PSScriptRoot 'dist'
 New-Item -ItemType Directory -Path $outputDirectory -Force | Out-Null
 $application = Join-Path $outputDirectory $OutputName
 $manifestPath = Join-Path $sourceDirectory 'app.manifest'
+$iconPath = Join-Path $PSScriptRoot 'assets\updater.ico'
+$licensePath = Join-Path $PSScriptRoot 'LICENSE'
+$branding = @("/win32manifest:$manifestPath", "/win32icon:$iconPath", "/resource:$licensePath,LICENSE")
 
-& $compiler /nologo /warnaserror /codepage:65001 /optimize+ /target:winexe "/win32manifest:$manifestPath" "/out:$application" $references $sources
+& $compiler /nologo /warnaserror /codepage:65001 /optimize+ /target:winexe $branding "/out:$application" $references $sources
 if ($LASTEXITCODE -ne 0) { throw 'Application compilation failed.' }
 Write-Output $application
 
@@ -48,7 +51,7 @@ if ($Test) {
     try {
         & $compiler /nologo /warnaserror /codepage:65001 /target:winexe "/out:$target" (Join-Path $PSScriptRoot 'tests\UpdateTarget.cs')
         if ($LASTEXITCODE -ne 0) { throw 'Test update target compilation failed.' }
-        & $compiler /nologo /warnaserror /codepage:65001 /target:exe /main:ForeverUpdater.PrototypeTests "/win32manifest:$manifestPath" "/out:$testOutput" $references $sources $testSource
+        & $compiler /nologo /warnaserror /codepage:65001 /target:exe /main:ForeverUpdater.PrototypeTests $branding "/out:$testOutput" $references $sources $testSource
         if ($LASTEXITCODE -ne 0) { throw 'Test compilation failed.' }
         & $testOutput $target
         if ($LASTEXITCODE -ne 0) { throw 'Prototype tests failed.' }
@@ -63,11 +66,5 @@ if ($Package) {
     if (-not (Test-Path -LiteralPath $catalog -PathType Leaf)) {
         throw 'A release requires the project catalog.json.'
     }
-    $version = [Reflection.AssemblyName]::GetAssemblyName($application).Version.ToString(3)
-    $releaseDirectory = Join-Path $PSScriptRoot 'releases'
-    New-Item -ItemType Directory -Path $releaseDirectory -Force | Out-Null
-    $archive = Join-Path $releaseDirectory ("ForeverAddonUpdater-v{0}-windows.zip" -f $version)
-    # Never include local tracking preferences or other files from dist.
-    Compress-Archive -LiteralPath @($application, $shippedCatalog) -DestinationPath $archive -Force
-    Write-Output $archive
+    & (Join-Path $PSScriptRoot 'tools\Package-Windows.ps1') -Application $application -Catalog $shippedCatalog -OutputDirectory (Join-Path $PSScriptRoot 'releases')
 }

@@ -1,6 +1,10 @@
+<img src="assets/updater.png" alt="Gold W with a central up arrow on a blue shield" width="80">
+
 # WoW Forever Addon Updater
 
-A portable Windows app for checking, installing and rolling back World of Warcraft Forever addons. This is a test build for Windows with .NET Framework 4.8. The executable is unsigned.
+A portable Windows app for checking, installing and rolling back World of Warcraft Forever addons. Requires Windows with .NET Framework 4.8. Released under the [MIT license](LICENSE).
+
+**Current test builds are unsigned.** Windows may show “Unknown publisher.” See the [Code signing policy](#code-signing-policy).
 
 ## Try the updater
 
@@ -38,6 +42,22 @@ Open a GitHub issue with the updater version from the window, the addon name, in
 - The updater reads addon TOC metadata locally. Online checks can send project IDs, slugs, addon titles or folder names to CurseForge, the community proxy at `api.curse.tools` or GitHub. An optional CurseForge key can be supplied for the session using **CurseForge API key** or `CURSEFORGE_API_KEY`.
 - **Matches catalog** means the version matches the saved snapshot. A live check may find a newer file later. The catalog contains metadata only. Online downloads require internet access.
 
+## Code signing policy
+
+Signing is pending approval. The intended arrangement is “Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/)”. The maintainer [dan4451](https://github.com/dan4451) is the committer, reviewer and designated signing approver. Outside contributions require maintainer review. Each signing request requires manual approval of the release build.
+
+Once enabled, the release workflow will verify the Windows signature before packaging. To check a downloaded build, open the extracted executable's **Properties → Digital Signatures**, select **SignPath Foundation** and verify the signature under **Details**. The company name on the Details tab alone does not prove who signed the file. The in-app updater checks GitHub's ZIP digest and the app version. It does not enforce a publisher signature.
+
+### Privacy policy
+
+The app checks GitHub Releases at startup and on request. Requests include the updater version. A remote catalog is fetched if configured. Online addon checks and searches can send addon identifiers to GitHub, CurseForge or the independent [Curse.tools proxy](https://api.curse.tools/). Downloads can also contact the providers' content delivery networks. These services receive your IP address. See the privacy policies for [GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) and [CurseForge](https://www.overwolf.com/legal/privacy/).
+
+If you supply a CurseForge key, the app sends it only to `api.curseforge.com` and `edge.forgecdn.net`. The app keeps settings, backups and tracking files locally and has no analytics service.
+
+### Uninstall
+
+Close the app and delete its extracted folder. To remove saved preferences, also delete `%LOCALAPPDATA%\ForeverAddonUpdater`. Removing the app leaves installed addons in place. Keep `Interface\.ForeverAddonUpdater` if you need backups or tracking data.
+
 ## Build and test
 
 Use Windows PowerShell 5.1 and .NET Framework 4.8. The build uses the included 64-bit C# compiler and Windows Forms. No package restore is required. Run these commands from the project root.
@@ -60,9 +80,9 @@ The suite uses temporary addon fixtures and simulated provider responses. It als
 ## Publishing a release
 
 1. Increment the version in `src/MainWindow.cs` and `src/app.manifest`. Run the test and package command above. Commit and push the changes to the default branch.
-2. On GitHub, publish a release for that commit with a matching tag such as `v0.1.10`. Mark it as a pre-release to offer it only to **Beta** users. Use a higher version number for the next build.
-3. Check **Actions → Package Windows release**. The workflow builds and tests the tagged commit on Windows, uploads `ForeverAddonUpdater-v0.1.10-windows.zip` for that version and compares GitHub's SHA-256 digest with the build. Allow the run to finish before checking for updates. The ZIP may be absent for a few minutes.
-4. Confirm the Windows ZIP appears under **Assets**. If a build failed, inspect the workflow log before retrying. The workflow leaves existing assets in place. If Actions is disabled or the repository uses immutable releases, attach the locally tested ZIP to a draft before publishing.
+2. On GitHub, publish a release for that commit with a matching tag such as `v0.1.11`. Include the [policy link and signing status](SIGNING.md#release-notes) in the notes. Mark it as a pre-release to offer it only to **Beta** users.
+3. Check **Actions → Package Windows release**. The workflow builds and tests the tagged commit on Windows. If [signing is enabled](SIGNING.md), review and approve the request in SignPath. Actions then packages the app, uploads `ForeverAddonUpdater-v0.1.11-windows.zip` for that version and compares GitHub's SHA-256 digest with the build.
+4. Confirm the Windows ZIP appears under **Assets** before checking for updates. If a build failed, inspect the workflow log before retrying. The workflow leaves existing assets in place. Local builds are unsigned.
 
 The app checks the 100 most recent releases. It requires a matching Windows ZIP and a valid GitHub digest. GitHub's automatic source archives cannot be installed as app updates.
 
@@ -72,6 +92,8 @@ The app checks the 100 most recent releases. It requires a matching Windows ZIP 
 | `src/` | Addon discovery, providers, ZIP handling, installation and rollback |
 | `tests/` | Integration tests, desktop smoke tests and a temporary app update target |
 | `build.ps1` | Builds the executable, runs tests and packages releases |
+| `assets/` | Icon artwork and embedded Windows icon |
+| `tools/Package-Windows.ps1` | Checks product metadata and, when enabled, the signature before packaging |
 | `.github/workflows/windows-release.yml` | Automates Windows builds and uploads for published releases |
 | `catalog.json` | Bundled CurseForge fallback metadata |
 | `tools/Refresh-Catalog.ps1` | Regenerates the catalog for maintainers |
